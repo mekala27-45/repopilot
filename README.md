@@ -10,7 +10,9 @@ The hard invariant: **zero writes without approval**. The gate counts
 blocked attempts and audits every transition, and evaluation probes the
 gate on every labeled task.
 
-Live demo: https://mekala27-45.github.io/repopilot/
+[Open the patch review](https://mekala27-45.github.io/repopilot/) or download [docs/index.html](docs/index.html) and open it locally. The three issue reports come from the sample evaluation. Inspect the ranked source lines, review a proposed test edit, then try to apply it before and after approval. Changes stay in this tab.
+
+The demo illustrates the gate with fixture text. The Rust test `cargo test --test review_demo` checks the displayed rankings and selected test paths against the planner. Run `node --test tests/review-demo.test.mjs` for the interactive state checks.
 
 ## Quick start
 
