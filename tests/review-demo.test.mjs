@@ -109,3 +109,23 @@ test('rejection blocks apply, and another issue cannot inherit approval', () => 
   el('issues').children[0].trigger();
   assert.equal(el('status').text, 'Approved');
 });
+
+test('each diff reconstructs both the fixture and the proposed file', () => {
+  const el = open();
+  for (const [index, sample] of samples.entries()) {
+    el('issues').children[index].trigger();
+    const rows = el('code').children;
+    const without = kind => rows.filter(row => !row.className.endsWith(kind))
+      .map(row => row.children.at(-1).textContent);
+    const expected = sample.src.slice();
+    expected.splice(sample.edit.line - 1, sample.edit.remove, ...sample.edit.add);
+    assert.deepEqual(without('add'), sample.src);
+    assert.deepEqual(without('remove'), expected);
+    if (sample.test === 'tests/payments_tests.rs') {
+      const source = expected.join('\n');
+      assert.doesNotMatch(source, /\bmoney\(/);
+      assert.match(source, /store::money::Money \{ cents \}/);
+      assert.match(source, /balance_of\(&entries, "sales"\), 300/);
+    }
+  }
+});
