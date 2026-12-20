@@ -1,0 +1,14 @@
+[package]
+name = "repopilot"
+version = "0.1.0"
+edition = "2021"
+description = "Coding assistant for a sample repository with indexing, evidence ranked plans, patch proposals, test selection, and an approval gate."
+license = "MIT"
+readme = "README.md"
+
+# No external crates on purpose: indexing, ranking, diff preview, and the
+# approval gate are built on the standard library so builds stay
+# reproducible offline.
+
+[profile.release]
+opt-level = 3
