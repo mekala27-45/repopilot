@@ -1,0 +1,9 @@
+Partial refund fails: refund_payment rejects a refund amount smaller than the charge
+
+Customers who return one item from a multi item order cannot be
+refunded for that item alone. The full charge refund works. Expected:
+a partial refund posts a negative ledger entry for the refund amount
+and the balance reflects it. Run the plan command against a checkout
+to see ranked files, evidence, selected tests, and risks:
+
+  cargo run -- plan path/to/repo "refund_payment rejects a partial refund"
