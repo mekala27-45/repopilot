@@ -10,6 +10,8 @@ The hard invariant: **zero writes without approval**. The gate counts
 blocked attempts and audits every transition, and evaluation probes the
 gate on every labeled task.
 
+Live demo: https://mekala27-45.github.io/repopilot/
+
 ## Quick start
 
 ```sh

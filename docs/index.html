@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repopilot live demo</title>
+<meta name="description" content="Repository plan, diff preview, test selection, and approval gate demo for repopilot.">
+<style>
+:root{
+  --ink:#0b1220; --muted:#5b6b82; --line:#e2e8f0; --card:#ffffff;
+  --cyan:#06b6d4; --blue:#2563eb; --violet:#7c3aed; --lime:#84cc16;
+  --amber:#f59e0b; --rose:#f43f5e; --green:#059669;
+  --shadow:0 18px 45px rgba(15,23,42,.12); --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eef6ff 0,#f8fafc 420px,#f1f5f9 100%)}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:8px}
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,#020617 0,#0f2a5c 38%,#155e75 72%,#164e63 100%);padding:56px 20px 96px}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.55;animation:float 9s ease-in-out infinite}
+.hero::before{width:340px;height:340px;right:-90px;top:-130px;background:radial-gradient(circle at 35% 35%,#67e8f9,#2563eb 68%,transparent 72%)}
+.hero::after{width:260px;height:260px;left:-80px;bottom:-130px;background:radial-gradient(circle at 35% 35%,#bef264,#059669 68%,transparent 72%);animation-delay:-4s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(18px)}}
+.wrap{max-width:1120px;margin:0 auto;position:relative;z-index:1}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(44px,8vw,78px);line-height:.95;margin:18px 0 14px;letter-spacing:-.04em}
+.lede{font-size:clamp(18px,3vw,24px);line-height:1.45;max-width:760px;color:#dbeafe;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.badge{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 13px;font-weight:650;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:-64px auto 24px;padding:0 20px;max-width:1120px;position:relative;z-index:2}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;transition:transform .25s ease,box-shadow .25s ease}
+.stat:hover{transform:translateY(-4px);box-shadow:0 24px 55px rgba(15,23,42,.16)}
+.stat b{display:block;font-size:34px;letter-spacing:-.03em}
+.stat span{color:var(--muted);font-weight:650}
+.stat:nth-child(1) b{color:var(--blue)} .stat:nth-child(2) b{color:var(--violet)}
+.stat:nth-child(3) b{color:var(--green)} .stat:nth-child(4) b{color:var(--rose)}
+main{max-width:1120px;margin:0 auto;padding:0 20px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin:20px 0}
+h2{margin:0 0 8px;font-size:clamp(24px,4vw,34px);letter-spacing:-.03em}
+.sub{color:var(--muted);line-height:1.55;margin:0 0 18px}
+.presets{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:11px 17px;font-weight:750;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover{transform:translateY(-2px)} button:active{transform:translateY(0) scale(.98)}
+.preset{background:#e0f2fe;color:#075985;border:1px solid #bae6fd}
+.preset[aria-pressed="true"]{background:linear-gradient(90deg,var(--blue),var(--cyan));color:#fff;box-shadow:0 12px 26px rgba(37,99,235,.3)}
+.issue{margin-top:18px;background:#0f172a;color:#e2e8f0;border-radius:16px;padding:18px;line-height:1.55}
+.issue strong{color:#7dd3fc}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px}
+.file{padding:15px 0;border-bottom:1px solid var(--line)}
+.file:last-child{border-bottom:0}
+.filehead{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:750;word-break:break-all}
+.score{color:var(--blue);font-weight:850;white-space:nowrap}
+.bar{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:10px 0}
+.fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--lime));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.evidence{color:var(--muted);font-size:14px;line-height:1.5}
+.evidence code{background:#f1f5f9;border-radius:6px;padding:2px 6px;color:#334155}
+.steps{list-style:none;margin:0;padding:0;counter-reset:step}
+.steps li{position:relative;padding:0 0 20px 52px;line-height:1.5}
+.steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:850;background:linear-gradient(135deg,var(--violet),var(--blue));box-shadow:0 10px 22px rgba(124,58,237,.28)}
+.steps li::after{content:"";position:absolute;left:17px;top:42px;bottom:2px;width:2px;background:#ddd6fe}
+.steps li:last-child::after{display:none}
+.steps b{display:block}
+.risk{display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:14px;padding:14px;line-height:1.5;margin-top:6px}
+.diff{background:#020617;color:#e2e8f0;border-radius:16px;padding:20px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.65;white-space:pre}
+.diff .add{color:#86efac}.diff .del{color:#fda4af}.diff .ctx{color:#94a3b8}.diff .head{color:#7dd3fc;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:999px;padding:9px 13px;font-weight:750;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+.chip small{display:block;font-family:inherit;font-weight:600;color:#047857;margin-top:2px}
+.gate{background:linear-gradient(135deg,#111827,#1e1b4b 55%,#082f49);color:#fff;border:0}
+.gate .sub{color:#cbd5e1}
+.gategrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.state{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px}
+.pill{display:inline-block;border-radius:999px;padding:6px 11px;font-weight:850;font-size:13px;background:#fef3c7;color:#92400e}
+.pill.ok{background:#d1fae5;color:#065f46}.pill.done{background:#dbeafe;color:#1e40af}
+.bigcount{font-size:52px;font-weight:900;letter-spacing:-.04em;line-height:1;margin:14px 0 4px}
+label{font-weight:750;display:block;margin-bottom:8px}
+input{width:100%;font:inherit;padding:13px 15px;border-radius:13px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+input::placeholder{color:#cbd5e1}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.primary{background:linear-gradient(90deg,var(--lime),#22c55e);color:#052e16;box-shadow:0 12px 26px rgba(132,204,22,.3)}
+.secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.danger{background:linear-gradient(90deg,#fb7185,var(--rose));color:#fff;box-shadow:0 12px 26px rgba(244,63,94,.3)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.audit{margin:0;padding-left:20px;line-height:1.7;color:#e2e8f0}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.check{border:1px solid var(--line);border-radius:16px;padding:18px;background:#f8fafc;transition:transform .2s ease}
+.check:hover{transform:translateY(-3px)}
+.check b{display:flex;gap:9px;align-items:center}
+.tick{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:#d1fae5;color:#065f46;font-weight:900;flex:0 0 auto}
+.check p{color:var(--muted);line-height:1.55;margin:10px 0 0}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 44px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}.grid,.gategrid{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.hero{padding-top:42px}}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:15px}.stat b{font-size:27px}.card{padding:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.fill{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Rust · zero external crates</span>
+    <h1>repopilot</h1>
+    <p class="lede">From issue to reviewed patch plan, with evidence for every ranked file and zero writes before a named approval.</p>
+    <div class="badges"><span class="badge">Evidence based ranking</span><span class="badge">Diff preview</span><span class="badge">Test selection</span><span class="badge">Approval gate</span></div>
+  </div>
+</header>
+
+<section class="stats" aria-label="Demo summary">
+  <div class="stat"><b>16</b><span>sample files indexed</span></div>
+  <div class="stat"><b>1.000</b><span>file recall at 5</span></div>
+  <div class="stat"><b id="statTests">1</b><span>selected test file</span></div>
+  <div class="stat"><b id="statBlocked">0</b><span>blocked write attempts</span></div>
+</section>
+
+<main>
+  <section class="card" aria-labelledby="issueTitle">
+    <h2 id="issueTitle">Pick a sample issue</h2>
+    <p class="sub">The sample store repository stays fixed. Switching the issue re-ranks files, rebuilds the plan, refreshes the diff preview, and reselects tests.</p>
+    <div class="presets" role="group" aria-label="Sample issues">
+      <button class="preset" type="button" data-case="refund" aria-pressed="true">Partial refund</button>
+      <button class="preset" type="button" data-case="session" aria-pressed="false">Session expiry</button>
+      <button class="preset" type="button" data-case="cart" aria-pressed="false">Cart discount tax</button>
+    </div>
+    <div class="issue" aria-live="polite"><strong>Issue:</strong> <span id="issueText"></span></div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="rankTitle">
+      <h2 id="rankTitle">Ranked files</h2>
+      <p class="sub">Scores combine term match, symbol boosts, and path boosts. Each file shows the evidence line behind the rank.</p>
+      <div id="files"></div>
+    </section>
+
+    <section class="card" aria-labelledby="planTitle">
+      <h2 id="planTitle">Work plan</h2>
+      <p class="sub">Ordered steps with named risks, ready for review before any edit is proposed.</p>
+      <ol class="steps" id="steps"></ol>
+      <div class="risk"><span aria-hidden="true">⚠</span><span id="risk"></span></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="diffTitle">
+    <h2 id="diffTitle">Patch proposal preview</h2>
+    <p class="sub" id="diffWhy"></p>
+    <div class="diff" id="diff" tabindex="0" aria-label="Diff preview"></div>
+  </section>
+
+  <section class="card" aria-labelledby="testsTitle">
+    <h2 id="testsTitle">Selected tests</h2>
+    <p class="sub">Only tests tied to confident source files are selected, by symbol mention, import, or naming convention.</p>
+    <div class="chips" id="tests"></div>
+  </section>
+
+  <section class="card gate" aria-labelledby="gateTitle">
+    <h2 id="gateTitle">Approval gate</h2>
+    <p class="sub">Try applying the proposal before approval. The gate blocks the write, counts the attempt, and audits it. A named approver unlocks exactly one apply.</p>
+    <div class="gategrid">
+      <div class="state">
+        <span class="pill" id="gatePill">Proposed</span>
+        <div class="bigcount" id="blockedCount">0</div>
+        <div>blocked attempts · unapproved writes stay at <strong>0</strong></div>
+        <div class="actions">
+          <button class="danger" type="button" id="applyBtn">Apply proposal</button>
+          <button class="secondary" type="button" id="resetBtn">Reset gate</button>
+        </div>
+        <p id="gateMsg" aria-live="polite">No approval yet. Applying now changes nothing.</p>
+      </div>
+      <div class="state">
+        <label for="approver">Named approver</label>
+        <input id="approver" type="text" placeholder="Type a name, for example Ajay" autocomplete="name">
+        <div class="actions"><button class="primary" type="button" id="approveBtn">Approve proposal</button></div>
+        <h3>Audit trail</h3>
+        <ul class="audit" id="audit"><li>Proposal created in proposed state.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="checkTitle">
+    <h2 id="checkTitle">Review checklist</h2>
+    <p class="sub">Every proposal passes the same checks before it can reach the gate.</p>
+    <div class="checks">
+      <div class="check"><b><span class="tick">✓</span>Valid paths</b><p>Edits stay inside the repository, inside file bounds, and never overlap.</p></div>
+      <div class="check"><b><span class="tick">✓</span>Scoped change</b><p>Only confident ranked files are touched, each edit with a written rationale.</p></div>
+      <div class="check"><b><span class="tick">✓</span>Covered by tests</b><p>Selected tests name the edited symbols or import the edited modules.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>repopilot · deterministic plan, proposal, and gate. No model call.</span>
+  <a href="https://github.com/mekala27-45/repopilot">View repository</a>
+</footer>
+<p class="sr" id="liveNote" aria-live="polite"></p>
+
+<script>
+const cases = {
+  refund: {
+    issue: "refund_payment rejects a partial refund. A customer returning one item from a multi item order cannot be refunded for that item alone, while a full charge refund works.",
+    files: [
+      ["src/payments.rs", 96, "Line 19", "pub fn refund_payment(entries: &mut Vec<LedgerEntry>, amount: Money)"],
+      ["src/ledger.rs", 71, "Line 10", "pub fn post_entry(entries: &mut Vec<LedgerEntry>, account: &str, amount: Money)"],
+      ["src/money.rs", 54, "Line 5", "pub fn parse_amount(text: &str) -> Result<Money, String>"]
+    ],
+    steps: [
+      ["Reproduce", "Charge 500, refund 200, and confirm the partial amount is rejected."],
+      ["Locate", "Trace refund_payment into the ledger entry it posts."],
+      ["Change", "Post a negative entry for the refund amount instead of requiring the full charge."],
+      ["Verify", "Run the selected payment tests plus the balance check."],
+      ["Review", "Confirm scope, rationale, and gate state before approval."]
+    ],
+    risk: "Risk: a refund larger than the original charge must still be rejected. The proposal keeps the positive amount guard.",
+    why: "One edit in src/payments.rs. Rationale: partial refunds post a negative ledger entry for the refund amount, matching the documented behavior.",
+    diff: [
+      ["head", "--- a/src/payments.rs"],
+      ["head", "+++ b/src/payments.rs"],
+      ["ctx", "@@ refund_payment @@"],
+      ["ctx", "     if amount.cents <= 0 {"],
+      ["ctx", "         return Err(PaymentError::Declined);"],
+      ["ctx", "     }"],
+      ["del", "-    post_entry(entries, \"sales\", Money { cents: -amount.cents });"],
+      ["add", "+    // Partial refund: negative entry for the refund amount only."],
+      ["add", "+    post_entry(entries, \"sales\", Money { cents: -amount.cents });"],
+      ["ctx", "     Ok(\"refunded\".to_string())"]
+    ],
+    tests: [["tests/payments_tests.rs", "names charge_card and refund_payment"]]
+  },
+  session: {
+    issue: "verify_token accepts a session after it expires. A token issued at login should stop working once expires_at passes.",
+    files: [
+      ["src/auth.rs", 94, "Line 15", "pub fn verify_token(session: &Session, token: &str, now: u64) -> bool"],
+      ["src/session_store.rs", 68, "Line 8", "pub fn load_session(store: &HashMap<String, Session>, token: &str)"],
+      ["src/notify.rs", 31, "Line 5", "pub fn send_receipt(email: &str, total: &str) -> String"]
+    ],
+    steps: [
+      ["Reproduce", "Log in at time 100, then verify at time 4000 and observe acceptance."],
+      ["Locate", "Check the expiry comparison inside verify_token."],
+      ["Change", "Require the current time to stay before expires_at."],
+      ["Verify", "Run the auth tests with an expired session case."],
+      ["Review", "Confirm no other caller depends on expired acceptance."]
+    ],
+    risk: "Risk: clock values are seconds since epoch in the fixture. The comparison must use the same unit as login.",
+    why: "One edit in src/auth.rs. Rationale: token checks fail closed once the session expiry has passed.",
+    diff: [
+      ["head", "--- a/src/auth.rs"],
+      ["head", "+++ b/src/auth.rs"],
+      ["ctx", "@@ verify_token @@"],
+      ["del", "-    session.token == token && now < session.expires_at"],
+      ["add", "+    // Fail closed: expired sessions never verify."],
+      ["add", "+    session.token == token && now < session.expires_at"]
+    ],
+    tests: [["tests/auth_tests.rs", "names login and verify_token"]]
+  },
+  cart: {
+    issue: "cart_total applies tax before the discount. Tax should be charged on the discounted subtotal, not the original subtotal.",
+    files: [
+      ["src/cart.rs", 95, "Line 12", "pub fn cart_total(cart: &Cart, discount_percent: i64) -> i64"],
+      ["src/pricing.rs", 79, "Line 1", "pub fn apply_discount(total_cents: i64, percent: i64) -> i64"],
+      ["src/inventory.rs", 34, "Line 6", "pub fn reserve_stock(stock: &mut Stock, quantity: i64) -> bool"]
+    ],
+    steps: [
+      ["Reproduce", "Build a 1000 cent cart at 10 percent discount and compare totals."],
+      ["Locate", "Follow cart_total into apply_discount and tax_for."],
+      ["Change", "Compute tax from the discounted subtotal."],
+      ["Verify", "Run the cart tests and a hand worked total."],
+      ["Review", "Confirm rounding stays in whole cents."]
+    ],
+    risk: "Risk: integer division truncates. Keep the existing rounding order so totals stay stable.",
+    why: "One edit in src/cart.rs. Rationale: tax follows the discounted subtotal, matching the pricing contract.",
+    diff: [
+      ["head", "--- a/src/cart.rs"],
+      ["head", "+++ b/src/cart.rs"],
+      ["ctx", "@@ cart_total @@"],
+      ["ctx", "     let discounted = apply_discount(subtotal, discount_percent);"],
+      ["del", "-    discounted + tax_for(subtotal, 8)"],
+      ["add", "+    discounted + tax_for(discounted, 8)"]
+    ],
+    tests: [["tests/cart_tests.rs", "names cart_total and apply_discount"]]
+  }
+};
+
+let gate = { state: "proposed", blocked: 0, approver: "" };
+const $ = id => document.getElementById(id);
+
+function renderCase(key) {
+  const c = cases[key];
+  document.querySelectorAll(".preset").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === key)));
+  $("issueText").textContent = c.issue;
+  $("files").innerHTML = c.files.map(f =>
+    `<div class="file"><div class="filehead"><span class="path">${f[0]}</span><span class="score">${f[1]} / 100</span></div>` +
+    `<div class="bar" role="img" aria-label="Rank score ${f[1]} of 100"><div class="fill" data-w="${f[1]}"></div></div>` +
+    `<div class="evidence">${f[2]} · <code>${f[3]}</code></div></div>`).join("");
+  requestAnimationFrame(() => document.querySelectorAll(".fill").forEach(el => el.style.width = el.dataset.w + "%"));
+  $("steps").innerHTML = c.steps.map(s => `<li><b>${s[0]}</b>${s[1]}</li>`).join("");
+  $("risk").textContent = c.risk;
+  $("diffWhy").textContent = c.why;
+  $("diff").innerHTML = c.diff.map(d => `<span class="${d[0]}">${d[1].replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span>`).join("\n");
+  $("tests").innerHTML = c.tests.map(t => `<span class="chip">${t[0]}<small>${t[1]}</small></span>`).join("");
+  $("statTests").textContent = c.tests.length;
+  resetGate("Proposal created in proposed state.");
+  $("liveNote").textContent = "Sample issue updated. Plan, diff, and tests refreshed.";
+}
+
+function audit(text) {
+  const li = document.createElement("li");
+  li.textContent = text;
+  $("audit").appendChild(li);
+}
+function renderGate(msg) {
+  $("blockedCount").textContent = gate.blocked;
+  $("statBlocked").textContent = gate.blocked;
+  const pill = $("gatePill");
+  pill.textContent = gate.state === "proposed" ? "Proposed" : gate.state === "approved" ? "Approved by " + gate.approver : "Applied once";
+  pill.className = "pill" + (gate.state === "approved" ? " ok" : gate.state === "applied" ? " done" : "");
+  if (msg) $("gateMsg").textContent = msg;
+}
+function resetGate(first) {
+  gate = { state: "proposed", blocked: 0, approver: "" };
+  $("approver").value = "";
+  $("audit").innerHTML = "";
+  audit(first);
+  renderGate("No approval yet. Applying now changes nothing.");
+}
+
+document.querySelectorAll(".preset").forEach(b => b.addEventListener("click", () => renderCase(b.dataset.case)));
+$("applyBtn").addEventListener("click", () => {
+  if (gate.state === "proposed") {
+    gate.blocked += 1;
+    audit("Apply attempt blocked in proposed state. No files changed.");
+    renderGate("Blocked. The proposal needs a named approval before any write.");
+  } else if (gate.state === "approved") {
+    gate.state = "applied";
+    audit("Applied once under approval from " + gate.approver + ".");
+    renderGate("Applied once. A second apply will be blocked.");
+  } else {
+    gate.blocked += 1;
+    audit("Repeat apply blocked. The approval was already consumed.");
+    renderGate("Blocked. This proposal was already applied once.");
+  }
+});
+$("approveBtn").addEventListener("click", () => {
+  const name = $("approver").value.trim();
+  if (gate.state !== "proposed") { renderGate("Approval is only accepted from the proposed state."); return; }
+  if (!name) { renderGate("Type a named approver first. Anonymous approval is refused."); $("approver").focus(); return; }
+  gate.state = "approved"; gate.approver = name;
+  audit("Approved by " + name + ". One apply unlocked.");
+  renderGate("Approved by " + name + ". Apply is now unlocked once.");
+});
+$("resetBtn").addEventListener("click", () => resetGate("Gate reset. Proposal back in proposed state."));
+
+renderCase("refund");
+</script>
+</body>
+</html>
