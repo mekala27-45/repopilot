@@ -2,7 +2,7 @@
 
 use crate::models::{RankedFile, RepoIndex};
 use crate::text::{identifier_key, tokenize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// Rank files for an issue with term frequency inverse document
 /// frequency scoring, symbol name boosts, and path boosts. Every
@@ -18,7 +18,8 @@ pub fn rank_files(index: &RepoIndex, issue: &str, limit: usize) -> Vec<RankedFil
     if issue_tokens.is_empty() || index.files.is_empty() {
         return Vec::new();
     }
-    let mut issue_terms: HashMap<String, usize> = HashMap::new();
+    // A stable summation order keeps floating-point scores reproducible.
+    let mut issue_terms: BTreeMap<String, usize> = BTreeMap::new();
     for token in &issue_tokens {
         *issue_terms.entry(token.clone()).or_insert(0) += 1;
     }
@@ -105,7 +106,7 @@ pub fn rank_files(index: &RepoIndex, issue: &str, limit: usize) -> Vec<RankedFil
 
 fn evidence_lines(
     file: &crate::models::FileRecord,
-    issue_terms: &HashMap<String, usize>,
+    issue_terms: &BTreeMap<String, usize>,
 ) -> Vec<String> {
     let mut scored: Vec<(usize, usize, String)> = Vec::new();
     for (i, line) in file.lines.iter().enumerate() {

@@ -2,6 +2,7 @@ use repopilot::fixture::sample_index;
 use repopilot::index::{index_virtual, is_test_path};
 use repopilot::rank::rank_files;
 use repopilot::text::tokenize;
+use std::process::Command;
 
 #[test]
 fn index_extracts_symbols_imports_and_tests() {
@@ -97,4 +98,67 @@ fn python_and_typescript_symbols_extract() {
     let ts = index.file("web/view.ts").unwrap();
     assert!(ts.symbols.iter().any(|s| s.name == "mountView"));
     assert!(ts.symbols.iter().any(|s| s.name == "Props"));
+}
+
+#[test]
+fn ranking_near_tie_probe() {
+    let content = [
+        "alpha ".repeat(128),
+        "beta ".repeat(79),
+        "gamma ".repeat(43),
+        "delta ".repeat(23),
+        "epsilon ".repeat(13),
+        "zeta ".repeat(7),
+        "theta ".repeat(3),
+    ]
+    .concat();
+    let padded = format!("{}unrelated", content);
+    let index = index_virtual(&[
+        ("src/second.rs", content.as_str()),
+        ("src/first.rs", content.as_str()),
+        ("src/third.rs", padded.as_str()),
+    ]);
+    let issue = "alpha alpha beta gamma gamma delta epsilon zeta theta";
+    let first = rank_files(&index, issue, 3);
+    let paths: Vec<&str> = first.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(paths, vec!["src/first.rs", "src/second.rs", "src/third.rs"]);
+    assert_eq!(first[0].score.to_bits(), first[1].score.to_bits());
+    let gap = first[1].score - first[2].score;
+    assert!(gap > 0.0 && gap < first[1].score * 0.01);
+
+    for _ in 0..64 {
+        assert_eq!(rank_files(&index, issue, 3), first);
+    }
+    // Print full IEEE 754 bits for the independent-process check.
+    let bits: Vec<u64> = first.iter().map(|r| r.score.to_bits()).collect();
+    println!("RANK_BITS={:?}", bits);
+}
+
+#[test]
+fn ranking_scores_match_across_processes() {
+    let run_probe = || {
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "ranking_near_tie_probe", "--nocapture"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "probe failed: {}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        stdout
+            .split_once("RANK_BITS=")
+            .unwrap()
+            .1
+            .lines()
+            .next()
+            .unwrap()
+            .to_string()
+    };
+    let first = run_probe();
+    for _ in 0..3 {
+        assert_eq!(run_probe(), first);
+    }
 }
